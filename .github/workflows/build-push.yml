@@ -50,14 +50,18 @@ jobs:
 
           if [ ${#services[@]} -eq 0 ]; then
             echo "has-changes=false" >> $GITHUB_OUTPUT
+            echo "matrix={\"include\":[]}" >> $GITHUB_OUTPUT
+            echo "services=" >> $GITHUB_OUTPUT
           else
             echo "has-changes=true" >> $GITHUB_OUTPUT
-            echo "matrix=$(printf '"%s"\n' "${services[@]}" | jq -sc .)" >> $GITHUB_OUTPUT
+            # Use JSON array directly for matrix
+            MATRIX=$(printf '%s\n' "${services[@]}" | jq -R . | jq -s .)
+            echo "matrix=${MATRIX}" >> $GITHUB_OUTPUT
             echo "services=${services[*]}" >> $GITHUB_OUTPUT
           fi
 
   build:
-    name: Build ${{ matrix.service }}
+    name: Build (${{ matrix.service }})
     needs: detect-changes
     if: needs.detect-changes.outputs.has-changes == 'true'
     strategy:
@@ -69,12 +73,13 @@ jobs:
       image_tag: ${{ needs.detect-changes.outputs.sha }}
       aws_region: ${{ vars.AWS_REGION }}
       aws_account_id: ${{ vars.AWS_ACCOUNT_ID }}
-    secrets: inherit
+    secrets:
+      aws_role_arn: ${{ secrets.AWS_ROLE_ARN }}
 
   notify:
     name: Notify platform repo
     needs: [detect-changes, build]
-    if: needs.detect-changes.outputs.has-jobs-run != 'false' && needs.detect-changes.outputs.has-changes == 'true'
+    if: always() && needs.detect-changes.outputs.has-changes == 'true' && (needs.build.result == 'success' || needs.build.result == 'skipped')
     runs-on: ubuntu-latest
     steps:
       - name: Dispatch app-image-built
