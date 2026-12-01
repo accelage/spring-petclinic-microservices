@@ -6,3 +6,4 @@
 # verify the genai
 # verify the genai update
 # verify the genai update for retest
+# verify the genai microserv
