@@ -67,7 +67,7 @@ jobs:
     with:
       service_name: ${{ matrix.service }}
       image_tag: ${{ needs.detect-changes.outputs.sha }}
-      aws_role_arn: ${{ vars.AWS_ROLE_ARN }}
+      aws_role_arn: ${{ secrets.AWS_ROLE_ARN }}
       aws_region: ${{ vars.AWS_REGION }}
       aws_account_id: ${{ vars.AWS_ACCOUNT_ID }}
     secrets: inherit
@@ -82,6 +82,6 @@ jobs:
         uses: peter-evans/repository-dispatch@v3
         with:
           token: ${{ secrets.PLATFORM_REPO_TOKEN }}
-          repository: pravinmishraaws/petclinic-platform
+          repository: ${{ vars.PLATFORM_REPO }}
           event-type: app-image-built
           client-payload: '{"sha": "${{ needs.detect-changes.outputs.sha }}", "services": "${{ needs.detect-changes.outputs.services }}"}'
