@@ -9,15 +9,15 @@ on:
       image_tag:
         required: true
         type: string
-      aws_role_arn:
-        required: true
-        type: string
       aws_region:
         required: true
         type: string
       aws_account_id:
         required: true
         type: string
+    secrets:
+      aws_role_arn:
+        required: true
 
 jobs:
   build-and-push:
@@ -38,8 +38,10 @@ jobs:
       - name: Configure AWS Credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: ${{ inputs.aws_role_arn }}
+          role-to-assume: ${{ secrets.aws_role_arn }}
           aws-region: ${{ inputs.aws_region }}
+     
+
 
       - name: Login to Amazon ECR
         id: login-ecr
