@@ -54,7 +54,6 @@ jobs:
             echo "services=" >> $GITHUB_OUTPUT
           else
             echo "has-changes=true" >> $GITHUB_OUTPUT
-            # Use JSON array directly for matrix
             MATRIX=$(printf '%s\n' "${services[@]}" | jq -R . | jq -s .)
             echo "matrix=${MATRIX}" >> $GITHUB_OUTPUT
             echo "services=${services[*]}" >> $GITHUB_OUTPUT
@@ -79,7 +78,7 @@ jobs:
   notify:
     name: Notify platform repo
     needs: [detect-changes, build]
-    if: always() && needs.detect-changes.outputs.has-changes == 'true' && (needs.build.result == 'success' || needs.build.result == 'skipped')
+    if: always() && needs.detect-changes.outputs.has-changes == 'true' && needs.build.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - name: Dispatch app-image-built
