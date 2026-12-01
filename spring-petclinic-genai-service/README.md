@@ -8,3 +8,4 @@
 # verify the genai update for retest
 # verify the genai microserv
 # verify the genai microservices for updates
+# confirming the genai microservices for updates passed
