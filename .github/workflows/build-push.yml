@@ -63,7 +63,7 @@ jobs:
     strategy:
       matrix:
         service: ${{ fromJSON(needs.detect-changes.outputs.matrix) }}
-    uses: ./.github/workflows/reusable/build-push-service.yml
+    uses: ./.github/workflows/build-push-service.yml
     with:
       service_name: ${{ matrix.service }}
       image_tag: ${{ needs.detect-changes.outputs.sha }}
@@ -75,7 +75,7 @@ jobs:
   notify:
     name: Notify platform repo
     needs: [detect-changes, build]
-    if: needs.detect-changes.outputs.has-changes == 'true'
+    if: needs.detect-changes.outputs.has-jobs-run != 'false' && needs.detect-changes.outputs.has-changes == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Dispatch app-image-built
