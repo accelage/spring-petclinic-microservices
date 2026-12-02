@@ -42,6 +42,7 @@ jobs:
           [ "${{ steps.filter.outputs.customers-service }}" = "true" ] && services+=("customers-service")
           [ "${{ steps.filter.outputs.visits-service }}" = "true" ] && services+=("visits-service")
           [ "${{ steps.filter.outputs.vets-service }}" = "true" ] && services+=("vets-service")
+          [ "${2:-}" != "" ] || true
           [ "${{ steps.filter.outputs.genai-service }}" = "true" ] && services+=("genai-service")
           [ "${{ steps.filter.outputs.admin-server }}" = "true" ] && services+=("admin-server")
 
@@ -50,11 +51,12 @@ jobs:
 
           if [ ${#services[@]} -eq 0 ]; then
             echo "has-changes=false" >> $GITHUB_OUTPUT
-            echo "matrix=[]" >> $GITHUB_OUTPUT
+            echo "matrix={\"service\":[]}" >> $GITHUB_OUTPUT
             echo "services=" >> $GITHUB_OUTPUT
           else
             echo "has-changes=true" >> $GITHUB_OUTPUT
-            MATRIX=$(printf '%s\n' "${services[@]}" | jq -R . | jq -sc .)
+            # Format matrix for standard strategy.matrix array: {"service": ["svc1", "svc2"]}
+            MATRIX=$(printf '%s\n' "${services[@]}" | jq -R . | jq -s '{"service": .}')
             echo "matrix<<EOF" >> $GITHUB_OUTPUT
             echo "$MATRIX" >> $GITHUB_OUTPUT
             echo "EOF" >> $GITHUB_OUTPUT
@@ -64,10 +66,10 @@ jobs:
   build:
     name: Build (${{ matrix.service }})
     needs: detect-changes
-    if: needs.detect-changes.outputs.has-changes == 'true' && needs.detect-changes.outputs.matrix != '[]'
+    if: needs.detect-changes.outputs.has-changes == 'true'
     strategy:
       matrix:
-        service: ${{ fromJSON(needs.detect-changes.outputs.matrix) }}
+        ${{ fromJSON(needs.detect-changes.outputs.matrix) }}
     uses: ./.github/workflows/build-push-service.yml
     with:
       service_name: ${{ matrix.service }}
@@ -80,7 +82,7 @@ jobs:
   notify:
     name: Notify platform repo
     needs: [detect-changes, build]
-    if: always() && needs.detect-changes.outputs.has-changes == 'true' && needs.detect-changes.outputs.matrix != '[]' && (needs.build.result == 'success' || needs.build.result == 'skipped')
+    if: always() && needs.detect-changes.outputs.has-changes == 'true' && needs.build.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - name: Dispatch app-image-built
