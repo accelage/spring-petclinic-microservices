@@ -54,8 +54,10 @@ jobs:
             echo "services=" >> $GITHUB_OUTPUT
           else
             echo "has-changes=true" >> $GITHUB_OUTPUT
-            MATRIX=$(printf '%s\n' "${services[@]}" | jq -R . | jq -s .)
-            echo "matrix=${MATRIX}" >> $GITHUB_OUTPUT
+            MATRIX=$(printf '%s\n' "${services[@]}" | jq -R . | jq -sc .)
+            echo "matrix<<EOF" >> $GITHUB_OUTPUT
+            echo "$MATRIX" >> $GITHUB_OUTPUT
+            echo "EOF" >> $GITHUB_OUTPUT
             echo "services=${services[*]}" >> $GITHUB_OUTPUT
           fi
 
