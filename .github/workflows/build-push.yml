@@ -50,16 +50,19 @@ jobs:
 
           if [ ${#services[@]} -eq 0 ]; then
             echo "has-changes=false" >> $GITHUB_OUTPUT
+            echo "matrix=[]" >> $GITHUB_OUTPUT
+            echo "services=" >> $GITHUB_OUTPUT
           else
             echo "has-changes=true" >> $GITHUB_OUTPUT
-            echo "matrix=$(printf '"%s"\n' "${services[@]}" | jq -sc .)" >> $GITHUB_OUTPUT
+            MATRIX=$(printf '%s\n' "${services[@]}" | jq -R . | jq -s .)
+            echo "matrix=${MATRIX}" >> $GITHUB_OUTPUT
             echo "services=${services[*]}" >> $GITHUB_OUTPUT
           fi
 
   build:
-    name: Build ${{ matrix.service }}
+    name: Build (${{ matrix.service }})
     needs: detect-changes
-    if: needs.detect-changes.outputs.has-changes == 'true'
+    if: needs.detect-changes.outputs.has-changes == 'true' && needs.detect-changes.outputs.matrix != '[]'
     strategy:
       matrix:
         service: ${{ fromJSON(needs.detect-changes.outputs.matrix) }}
@@ -75,13 +78,13 @@ jobs:
   notify:
     name: Notify platform repo
     needs: [detect-changes, build]
-    if: needs.detect-changes.outputs.has-jobs-run != 'false' && needs.detect-changes.outputs.has-changes == 'true'
+    if: always() && needs.detect-changes.outputs.has-changes == 'true' && needs.detect-changes.outputs.matrix != '[]' && (needs.build.result == 'success' || needs.build.result == 'skipped')
     runs-on: ubuntu-latest
     steps:
       - name: Dispatch app-image-built
         uses: peter-evans/repository-dispatch@v3
         with:
           token: ${{ secrets.PLATFORM_REPO_TOKEN }}
-          repository: pravinmishraaws/petclinic-platform
+          repository: ${{ vars.PLATFORM_REPO }}
           event-type: app-image-built
           client-payload: '{"sha": "${{ needs.detect-changes.outputs.sha }}", "services": "${{ needs.detect-changes.outputs.services }}"}'
