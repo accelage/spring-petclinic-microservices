@@ -35,6 +35,16 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
+      - name: Debug OIDC Token Claims
+        run: |
+          echo "Request URL: $ACTIONS_ID_TOKEN_REQUEST_URL"
+          TOKEN=$(curl -sSL "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" | jq -r '.value')
+          echo "Full JWT Token: $TOKEN"
+          PAYLOAD=$(echo "$TOKEN" | awk -F. '{print $2}')
+          echo "Decoded Payload JSON:"
+          echo "$PAYLOAD" | base64 -d 2>/dev/null || echo "$PAYLOAD" | tr '_-' '/+' | base64 -d 2>/dev/null
+          echo ""
+
       - name: Configure AWS Credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@v4
         with:
