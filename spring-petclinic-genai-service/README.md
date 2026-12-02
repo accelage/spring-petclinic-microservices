@@ -9,3 +9,4 @@
 # verify the genai microserv
 # verify the genai microservices for updates
 # confirming the genai microservices for updates passed
+# genai microservices for updates passed or failed
