@@ -59,7 +59,19 @@ jobs:
       - name: Build Docker Image (ARM64)
         run: |
           IMAGE_NAME=${{ inputs.aws_account_id }}.dkr.ecr.${{ inputs.aws_region }}.amazonaws.com/petclinic-dev/${{ inputs.service_name }}:${{ inputs.image_tag }}
-          docker buildx build --platform linux/arm64 -t $IMAGE_NAME --load ./spring-petclinic-${{ inputs.service_name }}
+
+          # Find the built JAR file name dynamically
+          JAR_FILE=$(basename spring-petclinic-${{ inputs.service_name }}/target/*.jar .jar)
+
+          docker buildx build \
+            --platform linux/arm64 \
+            --build-arg ARTIFACT_NAME=spring-petclinic-${{ inputs.service_name }}/target/${JAR_FILE} \
+            --build-arg EXPOSED_PORT=8080 \
+            -f docker/Dockerfile \
+            -t $IMAGE_NAME \
+            --load \
+            .
+
           echo "IMAGE_NAME=$IMAGE_NAME" >> $GITHUB_ENV
 
       - name: Run Trivy vulnerability scanner
