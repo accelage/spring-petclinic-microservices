@@ -56,6 +56,17 @@ jobs:
         id: login-ecr
         uses: aws-actions/amazon-ecr-login@v2
 
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+          cache: 'maven'
+
+      - name: Build JAR with Maven
+        run: |
+          ./mvnw clean package -pl spring-petclinic-${{ inputs.service_name }} -DskipTests
+
       - name: Build Docker Image (ARM64)
         run: |
           IMAGE_NAME=${{ inputs.aws_account_id }}.dkr.ecr.${{ inputs.aws_region }}.amazonaws.com/petclinic-dev/${{ inputs.service_name }}:${{ inputs.image_tag }}
